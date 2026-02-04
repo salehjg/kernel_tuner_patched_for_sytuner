@@ -18,6 +18,7 @@ from kernel_tuner.backends.compiler import CompilerFunctions
 from kernel_tuner.backends.cupy import CupyFunctions
 from kernel_tuner.backends.hip import HipFunctions
 from kernel_tuner.backends.hypertuner import HypertunerFunctions
+from kernel_tuner.backends.sytuner import SyTunerFunctions
 from kernel_tuner.backends.nvcuda import CudaFunctions
 from kernel_tuner.backends.opencl import OpenCLFunctions
 from kernel_tuner.backends.pycuda import PyCudaFunctions
@@ -109,7 +110,7 @@ class KernelSource(object):
         """
         logging.debug("get_kernel_string called")
 
-        if hasattr(self, 'lang') and self.lang.upper() == "HYPERTUNER":
+        if hasattr(self, 'lang') and self.lang.upper() in ("HYPERTUNER", "SYTUNER"):
             return ""
 
         kernel_source = self.kernel_sources[index]
@@ -151,7 +152,7 @@ class KernelSource(object):
         """
         temp_files = dict()
 
-        if self.lang.upper() == "HYPERTUNER":
+        if self.lang.upper() in ("HYPERTUNER", "SYTUNER"):
             return tuple(["", "", temp_files])
 
         for i, f in enumerate(self.kernel_sources):
@@ -316,6 +317,12 @@ class DeviceInterface(object):
             )
         elif lang.upper() == "HYPERTUNER":
             dev = HypertunerFunctions(
+                iterations=iterations,
+                compiler_options=compiler_options
+            )
+            self.requires_warmup = False
+        elif lang.upper() == "SYTUNER":
+            dev = SyTunerFunctions(
                 iterations=iterations,
                 compiler_options=compiler_options
             )
