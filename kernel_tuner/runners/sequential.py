@@ -73,9 +73,19 @@ class SequentialRunner(Runner):
             result = None
             warmup_time = 0
 
+            # every element processed here is one iteration -- whether it is truly
+            # (re)benchmarked or served from the cache. This is the single choke
+            # point all strategies funnel through, so it is the authoritative place
+            # to count total iterations incl. cache-hit repeats. The counters are
+            # initialized in interface.tune_kernel, so index directly.
+            tuning_options["num_iterations"] += 1
+
             # check if configuration is in the cache
             x_int = ",".join([str(i) for i in element])
             if tuning_options.cache and x_int in tuning_options.cache:
+                # cache hit: the objective is NOT invoked (no result row, no
+                # max_fevals increment) -- count it so repeats stay visible.
+                tuning_options["num_cache_hits"] += 1
                 params.update(tuning_options.cache[x_int])
                 params['compile_time'] = 0
                 params['verification_time'] = 0

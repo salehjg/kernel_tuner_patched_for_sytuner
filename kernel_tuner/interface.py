@@ -615,6 +615,17 @@ def tune_kernel(
     device_options = Options([(k, opts[k]) for k in _device_options.keys()])
     tuning_options["unique_results"] = {}
 
+    # Authoritative iteration counters (see runners/sequential.py). unique_results
+    # only tracks the max_fevals budget (unique valid configs); these count EVERY
+    # config the strategy submits, so that JSON/in-memory cache-hit repeats -- which
+    # never reach the objective and leave no result row -- are still accounted for.
+    #   num_iterations = num_evaluated + num_cache_hits   (headline total)
+    #   num_cache_hits = configs served from tuning_options.cache (repeats)
+    #   num_invalid    = configs rejected by restrictions before evaluation
+    tuning_options["num_iterations"] = 0
+    tuning_options["num_cache_hits"] = 0
+    tuning_options["num_invalid"] = 0
+
     # copy some values from strategy_options
     searchspace_construction_options = {}
     if strategy_options:
@@ -714,6 +725,16 @@ def tune_kernel(
     # get the seperate timings for the benchmarking process
     overhead_time = 1000 * (perf_counter() - start_overhead_time)
     env = util.get_total_timings(results, env, overhead_time)
+
+    # surface the authoritative iteration counters so callers can report the true
+    # total number of iterations (incl. cache-hit repeats), not just the configs
+    # that actually reached the device. Initialized unconditionally above, so index
+    # directly -- a missing key is a real bug, not something to silently default.
+    env["num_iterations"] = tuning_options["num_iterations"]
+    env["num_cache_hits"] = tuning_options["num_cache_hits"]
+    env["num_invalid"] = tuning_options["num_invalid"]
+    env["num_evaluated"] = env["num_iterations"] - env["num_cache_hits"]
+
     return results, env
 
 

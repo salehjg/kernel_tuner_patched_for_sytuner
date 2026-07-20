@@ -84,8 +84,15 @@ class SimulationRunner(Runner):
 
         results = []
 
-        # iterate over parameter space 
+        # iterate over parameter space
         for element in parameter_space:
+
+            # every element is one iteration (mirrors the sequential runner's
+            # authoritative counter). In simulation mode the cache IS the data
+            # source, so a "cache hit" that counts as a repeat is one already in
+            # unique_results (handled below), matching the sequential semantics.
+            # Counters are initialized in interface.tune_kernel; index directly.
+            tuning_options["num_iterations"] += 1
 
             # check if element is in the cache
             x_int = ",".join([str(i) for i in element])
@@ -105,6 +112,9 @@ class SimulationRunner(Runner):
                 # configuration is already counted towards the unique_results.
                 # It is the responsibility of cost_func to add configs to unique_results.
                 if x_int in tuning_options.unique_results:
+                    # repeat: the config was already counted toward the budget, so
+                    # this replay is a cache-hit repeat (no fresh compile/bench).
+                    tuning_options["num_cache_hits"] += 1
 
                     result['compile_time'] = 0
                     result['verification_time'] = 0

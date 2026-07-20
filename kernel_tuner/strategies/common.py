@@ -142,6 +142,10 @@ class CostFunc:
                         x_int = ",".join([str(i) for i in params])
 
                 if not legal:
+                    # rejected by restrictions before ever reaching the runner:
+                    # counted separately from num_iterations (which only tracks
+                    # configs actually submitted for evaluation or cache lookup).
+                    self.tuning_options["num_invalid"] += 1
                     params_dict = dict(zip(self.searchspace.tune_params.keys(), params))
                     result = params_dict
                     result[self.tuning_options.objective] = util.InvalidConfig()
